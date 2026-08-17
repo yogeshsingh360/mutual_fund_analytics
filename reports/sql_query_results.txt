@@ -1,0 +1,230 @@
+=== QUERY 1 RESULT (5 rows) ===
+Query:
+SELECT 
+    f.amfi_code,
+    f.scheme_name,
+    f.fund_house,
+    f.category,
+    p.aum_crore,
+    p.return_3yr_pct,
+    p.sharpe_ratio
+FROM fact_performance p
+JOIN dim_fund f ON p.amfi_code = f.amfi_code
+ORDER BY p.aum_crore DESC
+LIMIT 5
+
+Output Sample:
+  amfi_code                                            scheme_name         fund_house category  aum_crore  return_3yr_pct  sharpe_ratio
+0    148568  Mirae Asset Emerging Bluechip Fund - Regular - Growth     Mirae Asset MF   Equity    49046.0           14.56          0.91
+1    120842          Kotak Emerging Equity Fund - Regular - Growth  Kotak Mahindra MF   Equity    47469.0           18.23          0.96
+2    118634         Nippon India Small Cap Fund - Regular - Growth    Nippon India MF   Equity    43630.0           20.15          0.81
+3    149322             DSP Top 100 Equity Fund - Regular - Growth    DSP Mutual Fund   Equity    41828.0           12.82          0.92
+4    102886                    UTI Mid Cap Fund - Regular - Growth    UTI Mutual Fund   Equity    41728.0           15.61          0.82
+======================================================================
+
+=== QUERY 2 RESULT (168 rows) ===
+Query:
+SELECT 
+    strftime('%Y-%m', nav_date) AS year_month,
+    f.scheme_name,
+    ROUND(AVG(nav), 2) AS avg_monthly_nav,
+    ROUND(MIN(nav), 2) AS min_monthly_nav,
+    ROUND(MAX(nav), 2) AS max_monthly_nav
+FROM fact_nav n
+JOIN dim_fund f ON n.amfi_code = f.amfi_code
+WHERE f.sub_category = 'Large Cap' AND nav_date LIKE '2025%'
+GROUP BY year_month, f.scheme_name
+ORDER BY year_month ASC, avg_monthly_nav DESC
+
+Output Sample:
+  year_month                                    scheme_name  avg_monthly_nav  min_monthly_nav  max_monthly_nav
+0    2025-01       HDFC Top 100 Fund - Direct Plan - Growth           762.77           727.47           788.50
+1    2025-01      HDFC Top 100 Fund - Regular Plan - Growth           589.08           568.37           610.46
+2    2025-01     DSP Top 100 Equity Fund - Regular - Growth           475.69           454.25           498.61
+3    2025-01  ABSL Frontline Equity Fund - Regular - Growth           462.00           447.96           481.06
+4    2025-01         Kotak Bluechip Fund - Regular - Growth           386.76           377.12           399.93
+5    2025-01  Mirae Asset Large Cap Fund - Regular - Growth           169.12           164.10           173.55
+======================================================================
+
+=== QUERY 3 RESULT (36 rows) ===
+Query:
+SELECT 
+    month,
+    sip_inflow_crore,
+    active_sip_accounts_crore,
+    sip_aum_lakh_crore,
+    yoy_growth_pct
+FROM fact_sip_industry
+WHERE yoy_growth_pct IS NOT NULL
+ORDER BY month DESC
+
+Output Sample:
+     month  sip_inflow_crore  active_sip_accounts_crore  sip_aum_lakh_crore  yoy_growth_pct
+0  2025-12           31002.0                       9.35               15.90           17.17
+1  2025-11           30200.0                       9.20               15.72           19.27
+2  2025-10           29529.0                       9.10               15.55           16.61
+3  2025-09           29361.0                       9.00               15.38           19.80
+4  2025-08           28265.0                       8.85               15.18           20.04
+5  2025-07           28464.0                       8.75               14.05           22.00
+======================================================================
+
+=== QUERY 4 RESULT (12 rows) ===
+Query:
+SELECT 
+    state,
+    COUNT(tx_id) AS total_transactions,
+    ROUND(SUM(amount_inr) / 10000000.0, 2) AS total_amount_cr,
+    ROUND(AVG(amount_inr), 2) AS avg_ticket_size_inr,
+    ROUND(COUNT(CASE WHEN transaction_type = 'SIP' THEN 1 END) * 100.0 / COUNT(tx_id), 2) AS sip_share_pct
+FROM fact_transactions
+GROUP BY state
+ORDER BY total_amount_cr DESC
+
+Output Sample:
+            state  total_transactions  total_amount_cr  avg_ticket_size_inr  sip_share_pct
+0          Punjab                2965            31.58            106502.68            0.0
+1      Tamil Nadu                2806            31.52            112322.61            0.0
+2  Madhya Pradesh                2931            30.83            105190.21            0.0
+3       Rajasthan                2577            29.86            115888.95            0.0
+4         Gujarat                2780            29.84            107323.36            0.0
+5     West Bengal                2748            29.72            108145.02            0.0
+======================================================================
+
+=== QUERY 5 RESULT (14 rows) ===
+Query:
+SELECT 
+    amfi_code,
+    scheme_name,
+    fund_house,
+    category,
+    plan,
+    expense_ratio_pct,
+    risk_category
+FROM dim_fund
+WHERE expense_ratio_pct < 1.0
+ORDER BY expense_ratio_pct ASC
+
+Output Sample:
+  amfi_code                                           scheme_name         fund_house category     plan  expense_ratio_pct risk_category
+0    118636  Nippon India Gilt Securities Fund - Regular - Growth    Nippon India MF     Debt  Regular               0.55           Low
+1    100025          HDFC Short Term Debt Fund - Regular - Growth   HDFC Mutual Fund     Debt  Regular               0.56           Low
+2    120844                  Kotak Liquid Fund - Regular - Growth  Kotak Mahindra MF     Debt  Regular               0.60           Low
+3    119552              SBI Bluechip Fund - Direct Plan - Growth    SBI Mutual Fund   Equity   Direct               0.66      Moderate
+4    119599             SBI Small Cap Fund - Direct Plan - Growth    SBI Mutual Fund   Equity   Direct               0.72     Very High
+5    118633         Nippon India Large Cap Fund - Direct - Growth    Nippon India MF   Equity   Direct               0.72      Moderate
+======================================================================
+
+=== QUERY 6 RESULT (5 rows) ===
+Query:
+SELECT 
+    fund_house,
+    aum_crore,
+    aum_lakh_crore,
+    num_schemes,
+    date
+FROM fact_aum
+WHERE date = (SELECT MAX(date) FROM fact_aum)
+ORDER BY aum_crore DESC
+LIMIT 5
+
+Output Sample:
+            fund_house  aum_crore  aum_lakh_crore  num_schemes        date
+0      SBI Mutual Fund  1250000.0           12.50          186  2025-12-31
+1  ICICI Prudential MF  1074000.0           10.74          216  2025-12-31
+2     HDFC Mutual Fund   930000.0            9.30          195  2025-12-31
+3      Nippon India MF   700000.0            7.00          177  2025-12-31
+4    Kotak Mahindra MF   580000.0            5.80          168  2025-12-31
+======================================================================
+
+=== QUERY 7 RESULT (5 rows) ===
+Query:
+SELECT 
+    f.amfi_code,
+    f.scheme_name,
+    f.fund_house,
+    f.category,
+    p.return_3yr_pct,
+    p.benchmark_3yr_pct,
+    p.alpha,
+    p.sharpe_ratio,
+    p.morningstar_rating
+FROM fact_performance p
+JOIN dim_fund f ON p.amfi_code = f.amfi_code
+ORDER BY p.return_3yr_pct DESC
+LIMIT 5
+
+Output Sample:
+  amfi_code                                     scheme_name                fund_house category  return_3yr_pct  benchmark_3yr_pct  alpha  sharpe_ratio  morningstar_rating
+0    119598      SBI Small Cap Fund - Regular Plan - Growth           SBI Mutual Fund   Equity           23.39              22.16   1.23          0.94                   5
+1    119599       SBI Small Cap Fund - Direct Plan - Growth           SBI Mutual Fund   Equity           23.14              22.01   1.13          0.93                   4
+2    101207          ABSL Small Cap Fund - Regular - Growth  Aditya Birla Sun Life MF   Equity           22.38              20.54   1.84          0.90                   5
+3    119095          Axis Small Cap Fund - Regular - Growth          Axis Mutual Fund   Equity           20.98              20.47   0.51          0.84                   4
+4    118634  Nippon India Small Cap Fund - Regular - Growth           Nippon India MF   Equity           20.15              19.35   0.80          0.81                   4
+======================================================================
+
+=== QUERY 8 RESULT (2 rows) ===
+Query:
+SELECT 
+    city_tier,
+    COUNT(DISTINCT investor_id) AS unique_investors,
+    COUNT(tx_id) AS transaction_count,
+    ROUND(SUM(amount_inr) / 10000000.0, 2) AS total_volume_cr,
+    ROUND(AVG(amount_inr), 2) AS avg_transaction_inr,
+    ROUND(AVG(annual_income_lakh), 2) AS avg_investor_income_lakh
+FROM fact_transactions
+GROUP BY city_tier
+
+Output Sample:
+  city_tier  unique_investors  transaction_count  total_volume_cr  avg_transaction_inr  avg_investor_income_lakh
+0       B30              1665              11059           120.23             108719.2                     25.43
+1       T30              3335              21719           231.93             106784.6                     26.56
+======================================================================
+
+=== QUERY 9 RESULT (36 rows) ===
+Query:
+SELECT 
+    f.amfi_code,
+    f.scheme_name,
+    f.fund_house,
+    f.category,
+    p.sharpe_ratio,
+    p.sortino_ratio,
+    p.alpha,
+    p.beta,
+    p.max_drawdown_pct,
+    p.morningstar_rating
+FROM fact_performance p
+JOIN dim_fund f ON p.amfi_code = f.amfi_code
+WHERE p.sharpe_ratio > 0.8 AND p.alpha > 0
+ORDER BY p.sharpe_ratio DESC
+
+Output Sample:
+  amfi_code                                           scheme_name                fund_house category  sharpe_ratio  sortino_ratio  alpha  beta  max_drawdown_pct  morningstar_rating
+0    120507              ICICI Pru Liquid Fund - Regular - Growth       ICICI Prudential MF     Debt          7.68          10.37   1.85  0.26             -2.62                   5
+1    120844                  Kotak Liquid Fund - Regular - Growth         Kotak Mahindra MF     Debt          6.18           9.70   1.52  0.47             -3.81                   3
+2    101208                   ABSL Liquid Fund - Regular - Growth  Aditya Birla Sun Life MF     Debt          5.14           8.76   1.18  0.43             -3.66                   5
+3    100025          HDFC Short Term Debt Fund - Regular - Growth          HDFC Mutual Fund     Debt          1.84           2.79   1.98  0.44             -6.01                   3
+4    119120          SBI Magnum Gilt Fund - Regular Plan - Growth           SBI Mutual Fund     Debt          1.52           2.11   1.60  0.22             -2.30                   5
+5    118636  Nippon India Gilt Securities Fund - Regular - Growth           Nippon India MF     Debt          1.33           2.38   0.89  0.37             -2.23                   4
+======================================================================
+
+=== QUERY 10 RESULT (14 rows) ===
+Query:
+SELECT 
+    sector,
+    COUNT(DISTINCT amfi_code) AS funds_invested_count,
+    ROUND(AVG(weight_pct), 2) AS avg_portfolio_weight_pct,
+    ROUND(SUM(market_value_cr), 2) AS total_exposure_cr
+FROM fact_portfolio
+GROUP BY sector
+ORDER BY total_exposure_cr DESC
+
+Output Sample:
+           sector  funds_invested_count  avg_portfolio_weight_pct  total_exposure_cr
+0         Banking                    30                     10.87           62840.29
+1              IT                    27                     11.39           38477.11
+2          Pharma                    22                     10.72           34606.10
+3      Automobile                    26                      9.81           34296.97
+4       Utilities                    19                     11.06           25108.63
+5  Infrastructure                    18                      8.73           22433.39
+======================================================================
