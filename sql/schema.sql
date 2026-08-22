@@ -1,5 +1,5 @@
 -- =======================================================
--- BLUESTOCK MUTUAL FUND ANALYTICS STAR SCHEMA (DDL)
+-- Mutual Fund Analytics Platform - Relational Star Schema (DDL)
 -- =======================================================
 
 DROP TABLE IF EXISTS dim_fund;

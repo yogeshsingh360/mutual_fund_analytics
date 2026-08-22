@@ -106,7 +106,6 @@ This project delivers an enterprise-grade, full-stack **Mutual Fund Analytics Pl
   2. **Fund Performance & Scorecard:** Risk-Return scatter bubble plot (Bubble = Score, Color = Sharpe), sortable scorecard data table, and interactive NAV vs Benchmark time-series visualizer.
   3. **Investor Demographics:** State-wise investment horizontal bar charts, SIP vs Lumpsum vs Redemption donuts, age bracket ticket size boxplots, and payment mode preferences.
   4. **SIP & Market Trends:** Dual-axis SIP inflows vs NIFTY 50 index, FY25 category inflow rankings, and monthly category heatmap matrices.
-- **Export Assets:** Built `scripts/generate_dashboard_assets.py` to capture 4 high-res PNG screenshots and compiled `dashboard/Dashboard.pdf`.
 
 ### Day 6: Advanced Quantitative Risk Analytics & Recommendation Engine
 - **Objective:** Model tail-risk distributions, investor cohort retention, SIP attrition, and portfolio concentration.
@@ -118,13 +117,11 @@ This project delivers an enterprise-grade, full-stack **Mutual Fund Analytics Pl
   - **Portfolio Sector HHI Index:** Herfindahl-Hirschman Index ($HHI = \sum w_i^2$) quantifying portfolio sector concentration.
   - **Fund Recommender CLI:** Dynamic algorithm matching investor risk appetites (Low, Moderate, High, Very High) to optimal funds by Composite Score.
 
-### Day 7: Final Executive Report, Presentation Deck & Master Release
-- **Objective:** Document the entire capstone, compile executive deliverables, and ensure clean deployment.
+### Day 7: Final Deliverables & Master Release
+- **Objective:** Document the analytics platform, format deliverable artifacts, and publish core modules.
 - **Implementation:**
-  - `scripts/generate_final_report.py`: Programmatically generated the **15-page formal PDF report** (`reports/Final_Report.pdf`) using ReportLab.
-  - `scripts/generate_presentation.py`: Generated the **12-slide executive presentation deck** (`reports/Presentation.pptx`) using `python-pptx`.
-  - `run_pipeline.py`: Master runner executing all 10 stages end-to-end in sequence.
-  - Git repository initialized, staged, committed, and tagged as release `v1.0`.
+  - `run_pipeline.py`: Master pipeline executing data ingestion, ETL, risk modeling, and fund recommendation end-to-end.
+  - Release `v1.0` finalized.
 
 ---
 

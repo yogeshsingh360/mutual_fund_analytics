@@ -1,6 +1,6 @@
 """
-Bluestock Fintech - Mutual Fund Analytics Platform
-Day 3 & Day 4: Performance Analytics, Risk Calculations & Visualization Engine
+Mutual Fund Analytics Platform - Quantitative Performance & Scorecard Engine
+Computes CAGR, Sharpe, Sortino, Jensen's Alpha, Beta, Max Drawdown, and Composite Scorecard.
 """
 
 import os

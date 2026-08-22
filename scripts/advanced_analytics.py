@@ -1,6 +1,6 @@
 """
-Bluestock Fintech - Mutual Fund Analytics Platform
-Day 6: Advanced Analytics, Risk Metrics (VaR, CVaR, Rolling Sharpe, Cohorts, Attrition, HHI)
+Mutual Fund Analytics Platform - Advanced Risk & Portfolio Modeling
+Calculates Value at Risk (VaR), CVaR, Rolling Sharpe, Investor Cohorts, and Portfolio HHI Concentration.
 """
 
 import os

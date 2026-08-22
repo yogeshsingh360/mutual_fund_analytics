@@ -1,6 +1,5 @@
 """
-Bluestock Fintech - Mutual Fund Analytics Platform
-Day 1: Data Ingestion & Master Validation Script
+Mutual Fund Analytics Platform - Data Ingestion & Quality Validation Module
 """
 
 import os
@@ -15,9 +14,9 @@ REPORTS_DIR = BASE_DIR / "reports"
 def inspect_datasets():
     """Load all raw CSVs and produce summary stats and data quality checks."""
     csv_files = sorted(glob.glob(str(RAW_DATA_DIR / "*.csv")))
-    print("=" * 80)
-    print(f"BLUESTOCK FINTECH - DATA INGESTION REPORT ({len(csv_files)} files found)")
-    print("=" * 80)
+    print("--------------------------------------------------------------------------------")
+    print(f"Data Ingestion & Integrity Check ({len(csv_files)} datasets found)")
+    print("--------------------------------------------------------------------------------")
     
     datasets = {}
     report_lines = ["# Data Ingestion & Quality Validation Report\n"]

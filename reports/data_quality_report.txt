@@ -51,32 +51,32 @@
 - **Null Values**: {'date': 0, 'index_name': 0, 'close_value': 0}
 
 ### raw_nav_118632_nippon_india_large_cap.csv
-- **Dimensions**: 3,351 rows × 6 columns
+- **Dimensions**: 3,356 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
 ### raw_nav_119092_axis_bluechip.csv
-- **Dimensions**: 3,618 rows × 6 columns
+- **Dimensions**: 3,623 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
 ### raw_nav_119551_sbi_bluechip.csv
-- **Dimensions**: 3,289 rows × 6 columns
+- **Dimensions**: 3,294 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
 ### raw_nav_120503_icici_pru_bluechip.csv
-- **Dimensions**: 3,360 rows × 6 columns
+- **Dimensions**: 3,365 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
 ### raw_nav_120841_kotak_bluechip.csv
-- **Dimensions**: 3,354 rows × 6 columns
+- **Dimensions**: 3,359 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
 ### raw_nav_125497_hdfc_top_100.csv
-- **Dimensions**: 3,144 rows × 6 columns
+- **Dimensions**: 3,149 rows × 6 columns
 - **Columns**: `date, nav, amfi_code, scheme_name, fund_house, scheme_category`
 - **Null Values**: {'date': 0, 'nav': 0, 'amfi_code': 0, 'scheme_name': 0, 'fund_house': 0, 'scheme_category': 0}
 
