@@ -60,12 +60,35 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+def get_base_dir() -> Path:
+    """Dynamically determine project root directory for Streamlit Cloud and local runs."""
+    curr = Path(__file__).resolve().parent
+    if (curr / "db").exists() or (curr / "data").exists():
+        return curr
+    if (curr.parent / "db").exists() or (curr.parent / "data").exists():
+        return curr.parent
+    return curr
+
+BASE_DIR = get_base_dir()
 DB_PATH = BASE_DIR / "db" / "bluestock_mf.db"
 PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
+def ensure_pipeline_executed():
+    """Run ETL and metrics computation if database or processed datasets are missing."""
+    scorecard_file = PROCESSED_DIR / "fund_scorecard.csv"
+    if not DB_PATH.exists() or not scorecard_file.exists():
+        import subprocess
+        import sys
+        etl_script = BASE_DIR / "scripts" / "etl_pipeline.py"
+        metrics_script = BASE_DIR / "scripts" / "compute_metrics.py"
+        if etl_script.exists():
+            subprocess.run([sys.executable, str(etl_script)], cwd=str(BASE_DIR), check=True)
+        if metrics_script.exists():
+            subprocess.run([sys.executable, str(metrics_script)], cwd=str(BASE_DIR), check=True)
+
 @st.cache_data
 def load_data():
+    ensure_pipeline_executed()
     conn = sqlite3.connect(DB_PATH)
     funds = pd.read_sql_query("SELECT * FROM dim_fund", conn)
     nav = pd.read_sql_query("SELECT * FROM fact_nav", conn)
