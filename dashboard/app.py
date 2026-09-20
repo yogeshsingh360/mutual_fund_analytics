@@ -1,17 +1,18 @@
 """
 Bluestock Fintech - Mutual Fund Analytics Platform
-Interactive BI Dashboard Application (Multi-Page Executive Suite)
+Beginner-to-Intermediate BI Dashboard Application
+Built with Streamlit & Plotly
 """
 
-import streamlit as st
+import sqlite3
 import pandas as pd
 import numpy as np
 import plotly.express as px
 import plotly.graph_objects as go
-import sqlite3
+import streamlit as st
 from pathlib import Path
 
-# Streamlit Page Config
+# Streamlit Page Configuration
 st.set_page_config(
     page_title="Bluestock Fintech | Mutual Fund Analytics",
     page_icon="📈",
@@ -25,43 +26,43 @@ st.markdown("""
     .main-header {
         font-size: 2.2rem;
         font-weight: 700;
-        color: #0d233a;
+        color: #0f172a;
         margin-bottom: 0px;
     }
     .sub-header {
-        font-size: 1.1rem;
-        color: #4a5568;
-        margin-bottom: 25px;
+        font-size: 1.05rem;
+        color: #475569;
+        margin-bottom: 20px;
     }
-    .kpi-card {
-        background-color: #ffffff;
-        border-radius: 10px;
-        padding: 15px 20px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-        border-left: 5px solid #1f77b4;
-        margin-bottom: 15px;
+    .metric-card {
+        background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 16px 20px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
     }
-    .kpi-title {
+    .metric-title {
         font-size: 0.85rem;
-        color: #718096;
-        text-transform: uppercase;
+        color: #64748b;
         font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
     }
-    .kpi-value {
+    .metric-value {
         font-size: 1.8rem;
         font-weight: 700;
-        color: #1a202c;
+        color: #1e293b;
+        margin-top: 4px;
     }
-    .kpi-sub {
+    .metric-subtitle {
         font-size: 0.8rem;
-        color: #38a169;
+        color: #10b981;
         font-weight: 500;
     }
 </style>
 """, unsafe_allow_html=True)
 
 def get_base_dir() -> Path:
-    """Dynamically determine project root directory for Streamlit Cloud and local runs."""
     curr = Path(__file__).resolve().parent
     if (curr / "db").exists() or (curr / "data").exists():
         return curr
@@ -71,268 +72,259 @@ def get_base_dir() -> Path:
 
 BASE_DIR = get_base_dir()
 DB_PATH = BASE_DIR / "db" / "bluestock_mf.db"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
 
-def ensure_pipeline_executed():
-    """Run ETL and metrics computation if database or processed datasets are missing."""
-    scorecard_file = PROCESSED_DIR / "fund_scorecard.csv"
-    if not DB_PATH.exists() or not scorecard_file.exists():
-        import subprocess
+def auto_setup_db():
+    if not DB_PATH.exists():
         import sys
-        etl_script = BASE_DIR / "scripts" / "etl_pipeline.py"
-        metrics_script = BASE_DIR / "scripts" / "compute_metrics.py"
-        if etl_script.exists():
-            subprocess.run([sys.executable, str(etl_script)], cwd=str(BASE_DIR), check=True)
-        if metrics_script.exists():
-            subprocess.run([sys.executable, str(metrics_script)], cwd=str(BASE_DIR), check=True)
+        scripts_dir = BASE_DIR / "scripts"
+        sys.path.insert(0, str(scripts_dir))
+        from clean_data import clean_and_build_database
+        clean_and_build_database()
 
 @st.cache_data
 def load_data():
-    ensure_pipeline_executed()
+    auto_setup_db()
     conn = sqlite3.connect(DB_PATH)
-    funds = pd.read_sql_query("SELECT * FROM dim_fund", conn)
-    nav = pd.read_sql_query("SELECT * FROM fact_nav", conn)
-    tx = pd.read_sql_query("SELECT * FROM fact_transactions", conn)
-    perf = pd.read_sql_query("SELECT * FROM fact_performance", conn)
-    aum = pd.read_sql_query("SELECT * FROM fact_aum", conn)
-    sip = pd.read_sql_query("SELECT * FROM fact_sip_industry", conn)
-    cat = pd.read_sql_query("SELECT * FROM fact_category_inflow", conn)
-    bm = pd.read_sql_query("SELECT * FROM fact_benchmark", conn)
-    conn.close()
     
-    scorecard = pd.read_csv(PROCESSED_DIR / "fund_scorecard.csv") if (PROCESSED_DIR / "fund_scorecard.csv").exists() else perf
-    return funds, nav, tx, perf, aum, sip, cat, bm, scorecard
+    funds = pd.read_sql_query("SELECT * FROM funds", conn)
+    nav = pd.read_sql_query("SELECT * FROM nav_history", conn)
+    tx = pd.read_sql_query("SELECT * FROM investor_transactions", conn)
+    cat_summary = pd.read_sql_query("SELECT * FROM category_summary", conn)
+    
+    conn.close()
+    return funds, nav, tx, cat_summary
 
-funds_df, nav_df, tx_df, perf_df, aum_df, sip_df, cat_df, bm_df, scorecard_df = load_data()
+# Load datasets
+try:
+    df_funds, df_nav, df_tx, df_cat = load_data()
+except Exception as e:
+    st.error(f"Error loading datasets: {e}")
+    st.stop()
 
-# Sidebar Navigation
-st.sidebar.image("https://img.icons8.com/color/96/bullish.png", width=60)
-st.sidebar.title("Bluestock Fintech")
-st.sidebar.caption("Mutual Fund Analytics Platform v1.0")
+# Header
+st.markdown('<div class="main-header">📊 Bluestock Fintech — Mutual Fund Analytics</div>', unsafe_allow_html=True)
+st.markdown('<div class="sub-header">Beginner-Friendly WealthTech Dashboard & Mutual Fund Performance Insights</div>', unsafe_allow_html=True)
 
-menu = st.sidebar.radio(
-    "Navigation Pages:",
-    ["📊 1. Industry Overview", "🎯 2. Fund Performance & Scorecard", "👥 3. Investor Demographics", "📈 4. SIP & Market Trends"]
-)
+# Navigation Tabs
+tab1, tab2, tab3, tab4 = st.tabs([
+    "📊 Market Overview", 
+    "📈 Fund Performance & NAV", 
+    "💳 Investor Transactions", 
+    "💡 Smart Fund Finder"
+])
 
-# -------------------------------------------------------------
-# PAGE 1: INDUSTRY OVERVIEW
-# -------------------------------------------------------------
-if menu == "📊 1. Industry Overview":
-    st.markdown('<div class="main-header">Mutual Fund Industry Overview</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Executive macroeconomic dashboard covering India\'s Rs. 81 Lakh Crore Mutual Fund ecosystem</div>', unsafe_allow_html=True)
+# =========================================================
+# TAB 1: MARKET & CATEGORY OVERVIEW
+# =========================================================
+with tab1:
+    st.subheader("Industry & Category Overview")
     
     # KPI Row
     col1, col2, col3, col4 = st.columns(4)
+    
+    total_aum = df_funds['aum_crore'].sum()
+    total_funds = len(df_funds)
+    total_tx = len(df_tx)
+    avg_3yr = df_funds['return_3yr_pct'].mean()
+    
     with col1:
-        st.markdown("""
-        <div class="kpi-card">
-            <div class="kpi-title">Total Industry AUM</div>
-            <div class="kpi-value">₹81.0 L Cr</div>
-            <div class="kpi-sub">▲ +18.4% YoY Growth</div>
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">Total Tracked AUM</div>
+            <div class="metric-value">₹{total_aum:,.0f} Cr</div>
+            <div class="metric-subtitle">Across 40 Schemes</div>
         </div>
         """, unsafe_allow_html=True)
+        
     with col2:
-        st.markdown("""
-        <div class="kpi-card" style="border-left-color: #2ca02c;">
-            <div class="kpi-title">Monthly SIP Inflow</div>
-            <div class="kpi-value">₹31,002 Cr</div>
-            <div class="kpi-sub">▲ All-time high (Dec 2025)</div>
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">Tracked Mutual Funds</div>
+            <div class="metric-value">{total_funds} Funds</div>
+            <div class="metric-subtitle">Top AMC Schemes</div>
         </div>
         """, unsafe_allow_html=True)
+        
     with col3:
-        st.markdown("""
-        <div class="kpi-card" style="border-left-color: #9467bd;">
-            <div class="kpi-title">Total Investor Folios</div>
-            <div class="kpi-value">26.12 Cr</div>
-            <div class="kpi-sub">▲ 9.35 Cr Active SIPs</div>
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">Investor Transactions</div>
+            <div class="metric-value">{total_tx:,}</div>
+            <div class="metric-subtitle">SIP & Lumpsum</div>
         </div>
         """, unsafe_allow_html=True)
+        
     with col4:
-        st.markdown("""
-        <div class="kpi-card" style="border-left-color: #ff7f0e;">
-            <div class="kpi-title">Tracked Schemes</div>
-            <div class="kpi-value">1,908</div>
-            <div class="kpi-sub">Top 40 Bluechip Analyzed</div>
+        st.markdown(f"""
+        <div class="metric-card">
+            <div class="metric-title">Avg 3-Year CAGR</div>
+            <div class="metric-value">{avg_3yr:.2f}%</div>
+            <div class="metric-subtitle">Industry Average</div>
         </div>
         """, unsafe_allow_html=True)
-
-    # Filters
-    st.markdown("### Interactive Filters")
-    fcol1, fcol2 = st.columns(2)
-    with fcol1:
-        selected_amcs = st.multiselect("Select Fund Houses:", options=aum_df['fund_house'].unique(), default=aum_df['fund_house'].unique()[:5])
-    with fcol2:
-        year_filter = st.selectbox("Select Year:", ["All", "2025", "2024", "2023", "2022"])
         
-    filtered_aum = aum_df.copy()
-    if selected_amcs:
-        filtered_aum = filtered_aum[filtered_aum['fund_house'].isin(selected_amcs)]
-    if year_filter != "All":
-        filtered_aum = filtered_aum[filtered_aum['date'].str.startswith(year_filter)]
-
-    # Charts Row
-    r1_col1, r1_col2 = st.columns([6, 4])
-    with r1_col1:
-        st.subheader("Industry AUM Growth by AMC (Rs. Lakh Crore)")
-        fig_aum = px.bar(
-            filtered_aum.sort_values('date'),
-            x="fund_house", y="aum_lakh_crore", color="date", barmode="group",
-            labels={"aum_lakh_crore": "AUM (Rs. Lakh Cr)", "fund_house": "Fund House"}
+    st.markdown("---")
+    
+    row1_col1, row1_col2 = st.columns([1.2, 1])
+    
+    with row1_col1:
+        st.write("### Category Performance Summary")
+        st.dataframe(
+            df_cat.style.format({
+                'avg_1yr_return_pct': '{:.2f}%',
+                'avg_3yr_return_pct': '{:.2f}%',
+                'avg_expense_ratio_pct': '{:.2f}%',
+                'total_aum_crore': '₹{:,.0f} Cr'
+            })
         )
-        st.plotly_chart(fig_aum, use_container_width=True)
-
-    with r1_col2:
-        st.subheader("Market Share of Top AMCs (2025)")
-        latest_aum = aum_df[aum_df['date'] == aum_df['date'].max()].sort_values('aum_lakh_crore', ascending=False)
-        fig_pie = px.pie(latest_aum, names="fund_house", values="aum_lakh_crore", hole=0.4, color_discrete_sequence=px.colors.qualitative.Prism)
-        st.plotly_chart(fig_pie, use_container_width=True)
-
-# -------------------------------------------------------------
-# PAGE 2: FUND PERFORMANCE & SCORECARD
-# -------------------------------------------------------------
-elif menu == "🎯 2. Fund Performance & Scorecard":
-    st.markdown('<div class="main-header">Fund Performance & Scoring Model</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Multi-factor performance rankings, risk-adjusted returns, and benchmark alpha</div>', unsafe_allow_html=True)
-
-    # Slicers
-    scol1, scol2, scol3 = st.columns(3)
-    with scol1:
-        cat_select = st.selectbox("Category Filter:", ["All"] + list(scorecard_df['sub_category'].unique()))
-    with scol2:
-        plan_select = st.selectbox("Plan Type:", ["All", "Direct", "Regular"])
-    with scol3:
-        sort_by = st.selectbox("Rank By:", ["composite_score", "cagr_3yr_pct", "sharpe_ratio", "alpha", "expense_ratio_pct"])
-
-    filtered_score = scorecard_df.copy()
-    if cat_select != "All":
-        filtered_score = filtered_score[filtered_score['sub_category'] == cat_select]
-    if plan_select != "All":
-        filtered_score = filtered_score[filtered_score['plan'] == plan_select]
-    filtered_score = filtered_score.sort_values(sort_by, ascending=(sort_by == "expense_ratio_pct" if "expense" in sort_by else False))
-
-    col1, col2 = st.columns([6, 4])
-    with col1:
-        st.subheader("Risk vs. Return Profile (Bubble = Score)")
-        fig_scatter = px.scatter(
-            filtered_score,
-            x="std_dev_ann_pct", y="cagr_3yr_pct", size="composite_score", color="sub_category",
-            hover_name="scheme_name", hover_data=["sharpe_ratio", "alpha", "expense_ratio_pct"],
-            labels={"std_dev_ann_pct": "Annual Volatility / Risk (%)", "cagr_3yr_pct": "3-Yr CAGR (%)"}
-        )
-        st.plotly_chart(fig_scatter, use_container_width=True)
-
-    with col2:
-        st.subheader("NAV vs Benchmark Comparison")
-        selected_scheme = st.selectbox("Select Scheme to Compare:", options=filtered_score['scheme_name'].unique())
-        if selected_scheme:
-            target_amfi = filtered_score[filtered_score['scheme_name'] == selected_scheme]['amfi_code'].values[0]
-            scheme_nav = nav_df[nav_df['amfi_code'] == str(target_amfi)].sort_values('nav_date')
-            bm_nav = bm_df[bm_df['index_name'] == 'NIFTY100'].sort_values('date')
-            
-            fig_cmp = go.Figure()
-            if not scheme_nav.empty:
-                norm_f = (scheme_nav['nav'] / scheme_nav['nav'].iloc[0]) * 100
-                fig_cmp.add_trace(go.Scatter(x=scheme_nav['nav_date'], y=norm_f, name=selected_scheme[:25], line=dict(color='#1f77b4', width=2.5)))
-            if not bm_nav.empty:
-                norm_b = (bm_nav['close_value'] / bm_nav['close_value'].iloc[0]) * 100
-                fig_cmp.add_trace(go.Scatter(x=bm_nav['date'], y=norm_b, name="NIFTY 100 Index", line=dict(color='#7f7f7f', dash='dash')))
-            fig_cmp.update_layout(xaxis_title="Date", yaxis_title="Indexed Growth (100 Base)")
-            st.plotly_chart(fig_cmp, use_container_width=True)
-
-    st.subheader("Bluestock Fund Scorecard Table")
-    display_cols = ['amfi_code', 'scheme_name', 'fund_house', 'sub_category', 'plan', 'cagr_3yr_pct', 'sharpe_ratio', 'alpha', 'expense_ratio_pct', 'max_drawdown_pct', 'composite_score']
-    st.dataframe(filtered_score[[c for c in display_cols if c in filtered_score.columns]], use_container_width=True)
-
-# -------------------------------------------------------------
-# PAGE 3: INVESTOR DEMOGRAPHICS
-# -------------------------------------------------------------
-elif menu == "👥 3. Investor Demographics":
-    st.markdown('<div class="main-header">Investor Demographics & Behavioral Analytics</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Demographic segmentation of 5,000 retail investors across 12 Indian states</div>', unsafe_allow_html=True)
-
-    # Slicers
-    dcol1, dcol2, dcol3 = st.columns(3)
-    with dcol1:
-        tier_filter = st.selectbox("City Tier:", ["All", "T30", "B30"])
-    with dcol2:
-        state_filter = st.selectbox("State:", ["All"] + sorted(list(tx_df['state'].unique())))
-    with dcol3:
-        gender_filter = st.selectbox("Gender:", ["All", "Male", "Female"])
-
-    tx_filtered = tx_df.copy()
-    if tier_filter != "All":
-        tx_filtered = tx_filtered[tx_filtered['city_tier'] == tier_filter]
-    if state_filter != "All":
-        tx_filtered = tx_filtered[tx_filtered['state'] == state_filter]
-    if gender_filter != "All":
-        tx_filtered = tx_filtered[tx_filtered['gender'] == gender_filter]
-
-    icol1, icol2 = st.columns(2)
-    with icol1:
-        st.subheader("Transaction Volume by State (Rs. Cr)")
-        state_agg = tx_filtered.groupby('state')['amount_inr'].sum().reset_index()
-        state_agg['amount_cr'] = (state_agg['amount_inr'] / 1e7).round(2)
-        fig_state = px.bar(state_agg.sort_values('amount_cr', ascending=True), x="amount_cr", y="state", orientation='h', color="amount_cr", color_continuous_scale="Blues")
-        st.plotly_chart(fig_state, use_container_width=True)
-
-    with icol2:
-        st.subheader("SIP vs Lumpsum vs Redemption Split")
-        type_agg = tx_filtered.groupby('transaction_type')['amount_inr'].sum().reset_index()
-        fig_type = px.pie(type_agg, names="transaction_type", values="amount_inr", hole=0.45, color_discrete_sequence=px.colors.qualitative.Safe)
-        st.plotly_chart(fig_type, use_container_width=True)
-
-    jcol1, jcol2 = st.columns(2)
-    with jcol1:
-        st.subheader("SIP Amount by Age Bracket")
-        sip_only = tx_filtered[tx_filtered['transaction_type'].isin(['SIP', 'Sip'])]
-        fig_age = px.box(sip_only, x="age_group", y="amount_inr", color="age_group", points=False)
-        st.plotly_chart(fig_age, use_container_width=True)
-
-    with jcol2:
-        st.subheader("Payment Mode Preference")
-        pay_agg = tx_filtered['payment_mode'].value_counts().reset_index()
-        fig_pay = px.bar(pay_agg, x="payment_mode", y="count", color="payment_mode", labels={"payment_mode": "Payment Mode", "count": "Transactions"})
-        st.plotly_chart(fig_pay, use_container_width=True)
-
-# -------------------------------------------------------------
-# PAGE 4: SIP & MARKET TRENDS
-# -------------------------------------------------------------
-elif menu == "📈 4. SIP & Market Trends":
-    st.markdown('<div class="main-header">SIP Growth & Category Inflows</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sub-header">Macroeconomic trends, monthly category flows, and benchmark index movements</div>', unsafe_allow_html=True)
-
-    tcol1, tcol2 = st.columns(2)
-    with tcol1:
-        st.subheader("Dual Axis: Monthly SIP Inflows vs NIFTY 50 Index")
-        nifty = bm_df[bm_df['index_name'] == 'NIFTY50'].copy()
-        nifty['month'] = pd.to_datetime(nifty['date']).dt.strftime('%Y-%m')
-        nifty_monthly = nifty.groupby('month')['close_value'].mean().reset_index()
         
-        merged_sip = sip_df.merge(nifty_monthly, on='month')
-        
-        fig_dual = go.Figure()
-        fig_dual.add_trace(go.Bar(x=merged_sip['month'], y=merged_sip['sip_inflow_crore'], name="SIP Inflow (Rs. Cr)", marker_color="#1f77b4", opacity=0.7))
-        fig_dual.add_trace(go.Scatter(x=merged_sip['month'], y=merged_sip['close_value'], name="NIFTY 50 Close", yaxis="y2", line=dict(color="#d62728", width=3)))
-        
-        fig_dual.update_layout(
-            yaxis=dict(title="SIP Inflow (Rs. Cr)"),
-            yaxis2=dict(title="NIFTY 50 Index", overlaying="y", side="right"),
-            xaxis=dict(title="Month"),
-            legend=dict(x=0.01, y=0.99)
+    with row1_col2:
+        st.write("### AUM Distribution by Category")
+        fig_pie = px.pie(
+            df_cat, 
+            names='category', 
+            values='total_aum_crore', 
+            hole=0.4,
+            color_discrete_sequence=px.colors.qualitative.Pastel
         )
-        st.plotly_chart(fig_dual, use_container_width=True)
+        fig_pie.update_layout(margin=dict(t=20, b=20, l=20, r=20))
+        st.plotly_chart(fig_pie)
 
-    with tcol2:
-        st.subheader("Category Net Inflow Breakdown (FY2024-25)")
-        fig_cat_bar = px.bar(
-            cat_df.groupby('category')['net_inflow_crore'].sum().reset_index().sort_values('net_inflow_crore', ascending=False),
-            x="category", y="net_inflow_crore", color="category",
-            labels={"net_inflow_crore": "Total Net Inflow (Rs. Cr)", "category": "Category"}
+# =========================================================
+# TAB 2: FUND PERFORMANCE & NAV HISTORY
+# =========================================================
+with tab2:
+    st.subheader("Fund Trajectory & Price History")
+    
+    # Select fund
+    scheme_list = sorted(df_funds['scheme_name'].unique())
+    selected_scheme = st.selectbox("Select a Mutual Fund Scheme:", scheme_list)
+    
+    fund_info = df_funds[df_funds['scheme_name'] == selected_scheme].iloc[0]
+    amfi = fund_info['amfi_code']
+    
+    # Fund detail cards
+    fc1, fc2, fc3, fc4, fc5 = st.columns(5)
+    fc1.metric("1-Yr Return", f"{fund_info['return_1yr_pct']}%")
+    fc2.metric("3-Yr Return", f"{fund_info['return_3yr_pct']}%")
+    fc3.metric("Sharpe Ratio", f"{fund_info['sharpe_ratio']}")
+    fc4.metric("Expense Ratio", f"{fund_info['expense_ratio_pct']}%")
+    fc5.metric("AUM", f"₹{fund_info['aum_crore']:,.0f} Cr")
+    
+    # NAV Chart
+    df_scheme_nav = df_nav[df_nav['amfi_code'] == amfi].sort_values('nav_date')
+    
+    if not df_scheme_nav.empty:
+        fig_nav = px.line(
+            df_scheme_nav, 
+            x='nav_date', 
+            y='nav', 
+            title=f"NAV History — {selected_scheme}",
+            labels={'nav_date': 'Date', 'nav': 'Net Asset Value (INR)'}
         )
-        st.plotly_chart(fig_cat_bar, use_container_width=True)
+        fig_nav.update_traces(line_color='#2563eb', line_width=2)
+        fig_nav.update_layout(template="plotly_white", height=400)
+        st.plotly_chart(fig_nav)
+    
+    st.write("### All Funds Comparison Master Table")
+    st.dataframe(
+        df_funds[['scheme_name', 'fund_house', 'category_name', 'plan', 'return_1yr_pct', 'return_3yr_pct', 'sharpe_ratio', 'expense_ratio_pct', 'aum_crore']]
+        .rename(columns={
+            'scheme_name': 'Scheme Name',
+            'fund_house': 'AMC',
+            'category_name': 'Category',
+            'return_1yr_pct': '1Y Return %',
+            'return_3yr_pct': '3Y Return %',
+            'sharpe_ratio': 'Sharpe',
+            'expense_ratio_pct': 'Expense %',
+            'aum_crore': 'AUM (Cr)'
+        })
+        .style.format({'1Y Return %': '{:.2f}%', '3Y Return %': '{:.2f}%', 'Expense %': '{:.2f}%', 'AUM (Cr)': '₹{:,.0f}'})
+    )
 
-    st.subheader("Monthly Category Inflow Matrix Heatmap")
-    piv = cat_df.pivot(index="category", columns="month", values="net_inflow_crore").fillna(0)
-    fig_heat = px.imshow(piv, labels=dict(x="Month", y="Fund Category", color="Net Inflow (Rs. Cr)"), color_continuous_scale="Viridis", aspect="auto")
-    st.plotly_chart(fig_heat, use_container_width=True)
+# =========================================================
+# TAB 3: INVESTOR TRANSACTIONS & SIP ANALYTICS
+# =========================================================
+with tab3:
+    st.subheader("Retail Investor Transaction Analytics")
+    
+    tc1, tc2 = st.columns(2)
+    
+    with tc1:
+        st.write("### Transactions by State")
+        state_df = df_tx.groupby('state').agg(
+            total_amount=('amount_inr', 'sum'),
+            tx_count=('tx_id', 'count')
+        ).reset_index().sort_values('total_amount', ascending=False)
+        
+        fig_state = px.bar(
+            state_df.head(10), 
+            x='state', 
+            y='total_amount', 
+            title="Top 10 States by Investment Volume (INR)",
+            labels={'total_amount': 'Total Investment (INR)', 'state': 'State'},
+            color='total_amount',
+            color_continuous_scale='Viridis'
+        )
+        fig_state.update_layout(template="plotly_white")
+        st.plotly_chart(fig_state)
+        
+    with tc2:
+        st.write("### Transaction Type Share")
+        type_df = df_tx['transaction_type'].value_counts().reset_index()
+        type_df.columns = ['transaction_type', 'count']
+        
+        fig_type = px.pie(
+            type_df, 
+            names='transaction_type', 
+            values='count', 
+            title="SIP vs Lumpsum vs Redemption",
+            hole=0.3
+        )
+        st.plotly_chart(fig_type)
+        
+    st.write("### Sample Investor Transactions Log")
+    st.dataframe(df_tx.head(50))
+
+# =========================================================
+# TAB 4: SMART FUND FINDER
+# =========================================================
+with tab4:
+    st.subheader("Smart Mutual Fund Recommendation Tool")
+    st.write("Filter and find top mutual funds based on your investment preferences:")
+    
+    rc1, rc2, rc3 = st.columns(3)
+    
+    with rc1:
+        selected_cat = st.selectbox("Select Category Preference:", ["All"] + list(df_funds['category_name'].unique()))
+    with rc2:
+        min_return = st.slider("Minimum 3-Yr Return (%)", min_value=0.0, max_value=30.0, value=10.0, step=1.0)
+    with rc3:
+        max_expense = st.slider("Maximum Expense Ratio (%)", min_value=0.1, max_value=2.5, value=1.5, step=0.1)
+        
+    filtered_df = df_funds.copy()
+    if selected_cat != "All":
+        filtered_df = filtered_df[filtered_df['category_name'] == selected_cat]
+        
+    filtered_df = filtered_df[
+        (filtered_df['return_3yr_pct'] >= min_return) & 
+        (filtered_df['expense_ratio_pct'] <= max_expense)
+    ].sort_values('return_3yr_pct', ascending=False)
+    
+    st.write(f"### Found {len(filtered_df)} Matching Funds:")
+    if not filtered_df.empty:
+        st.dataframe(
+            filtered_df[['scheme_name', 'fund_house', 'category_name', 'plan', 'return_3yr_pct', 'expense_ratio_pct', 'sharpe_ratio', 'aum_crore']]
+            .rename(columns={
+                'scheme_name': 'Scheme Name',
+                'fund_house': 'AMC',
+                'category_name': 'Category',
+                'return_3yr_pct': '3Y Return %',
+                'expense_ratio_pct': 'Expense %',
+                'sharpe_ratio': 'Sharpe',
+                'aum_crore': 'AUM (Cr)'
+            })
+            .style.format({'3Y Return %': '{:.2f}%', 'Expense %': '{:.2f}%', 'AUM (Cr)': '₹{:,.0f}'})
+        )
+    else:
+        st.info("No funds matched your filter criteria. Try lowering the return expectation or increasing max expense ratio.")
